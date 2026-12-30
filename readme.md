@@ -2,7 +2,7 @@
 
 **StudioOS** is a lightweight, single-file web app built for content creators to organize video ideas, scripts, typography, and creator learnings in one place—with built-in reminders and a signature 4-zone system so you never waste time wondering where to write your hooks, strategy, script, or fonts.
 
-**Live App:** `https://[your-username].github.io/[your-repo-name]/`
+**Live App:** `https://itsarjun12.github.io/Personal-Content-Organizer/
 
 ## Why Use StudioOS?
 
@@ -36,23 +36,4 @@ Every content project in your pipeline is split into four unmistakable stations.
 4. **Set a Reminder:** Click **Set Alert** on any project (or open **Reminders**) to get notified when it is time to script, film, or post.
 5. **Back Up Anytime:** Click the download icon in the top bar to export a `.json` backup of your entire workspace.
 
-## Hosting on GitHub Pages
 
-StudioOS is a single self-contained HTML file with zero build steps.
-
-1. Upload `creator_os.html` to your GitHub repository and rename it to `index.html`.
-2. Go to **Settings → Pages** in your repository.
-3. Under **Build and deployment**, select **Deploy from a branch**, choose your `main` branch and `/ (root)` folder, and click **Save**.
-4. Visit your live site at `https://[your-username].github.io/[your-repo-name]/`.
-
-## Built With
-
-- **HTML5 & Vanilla JavaScript** (single-file architecture, no build step)
-- **Tailwind CSS** (responsive UI styling)
-- **Lucide Icons** & **Google Fonts** (live typography previews)
-- **Web Audio API & LocalStorage** (in-app alert chimes and local persistence)
-
-## Notes & Privacy
-
-- All data is stored locally in your browser (`localStorage`). Clearing browser site data will reset your workspace unless you export a `.json` backup first.
-- In-app notifications work while the tab is open; enabling **OS Alerts** in the Reminders tab allows browser-level popups when supported by your browser.

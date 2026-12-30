@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudioOS — Content, Learnings &amp; HSSF Blueprint</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            hook: { DEFAULT: '#D97706', bg: '#FFFBEB', border: '#FDE68A', text: '#92400E' },
+            strategy: { DEFAULT: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', text: '#3730A3' },
+            script: { DEFAULT: '#059669', bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46' },
+            fonts: { DEFAULT: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', text: '#9F1239' },
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #0F172A; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideInRight {
+      from { transform: translateX(110%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-enter { animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    .badge-pulse { animation: pulseRing 2s infinite; }
+    .graph-bg {
+      background-image: linear-gradient(to right, rgba(148,163,184,0.12) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(148,163,184,0.12) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-bold text-slate-900 text-sm sm:text-base tracking-tight flex items-center gap-1.5">
+            StudioOS
+            <span class="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">H·S·Sc·F</span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden md:block">Content, Learnings &amp; Blueprint System</p>
+        </div>
+      </div>
+
+      <!-- Primary Nav (Desktop) -->
+      <nav id="desktop-nav" class="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+        <button data-nav="studio" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="compass" class="w-4 h-4"></i> Studio
+        </button>
+        <button data-nav="learnings" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i> Learnings
+        </button>
+        <button data-nav="reminders" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i> Reminders
+          <span id="nav-rem-count" class="text-[11px] px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 font-mono">0</span>
+        </button>
+        <button data-nav="fonts" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="type" class="w-4 h-4"></i> Font Vault
+        </button>
+      </nav>
+
+      <!-- Right Utility Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Quick Jump / Spotlight -->
+        <button id="open-finder-btn" type="button" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs sm:text-sm transition" title="Quick-Find any Hook, Strategy, Script, Font, or Learning">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+          <span class="hidden lg:inline">Find Hook, Script, Font...</span>
+          <kbd class="hidden sm:inline-block text-[10px] font-mono bg-white border border-slate-200 rounded px-1.5 py-0.5 text-slate-500">/</kbd>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="sound-toggle-btn" type="button" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition" title="Toggle Notification Sound">
+          <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Notification Center Bell -->
+        <div class="relative">
+          <button id="notif-bell-btn" type="button" class="relative p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition" title="Notifications">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center badge-pulse">0</span>
+          </button>
+
+          <!-- Notification Dropdown -->
+          <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">Notifications</span>
+                <span id="notif-unread-label" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">0 new</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="notif-mark-all-btn" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Mark all read</button>
+                <button id="notif-clear-btn" type="button" class="text-xs font-medium text-slate-400 hover:text-slate-600">Clear</button>
+              </div>
+            </div>
+            <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+            <div class="p-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+              <button id="quick-test-notif-btn" type="button" class="flex-1 text-xs font-semibold py-1.5 px-2.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i> Test Alert in 5s
+              </button>
+              <button id="goto-reminders-from-bell" type="button" class="text-xs font-semibold py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition">
+                Schedule
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Backup / Export -->
+        <button id="backup-modal-btn" type="button" class="hidden sm:flex p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition" title="Export / Import Backup">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom-Style Top Sub-Nav -->
+    <div class="md:hidden border-t border-slate-100 px-2 py-1.5 flex items-center justify-around bg-white">
+      <button data-nav="studio" class="nav-btn-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+        <i data-lucide="compass" class="w-3.5 h-3.5"></i> Studio
+      </button>
+      <button data-nav="learnings" class="nav-btn-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+        <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Learnings
+      </button>
+      <button data-nav="reminders" class="nav-btn-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Alerts
+      </button>
+      <button data-nav="fonts" class="nav-btn-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+        <i data-lucide="type" class="w-3.5 h-3.5"></i> Fonts
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ==================== VIEW 1: CONTENT STUDIO (HSSF SYSTEM) ==================== -->
+    <section id="view-studio" class="space-y-4">
+      <!-- Unique System Explainer Strip (Dismissible) -->
+      <div id="hssf-banner" class="rounded-2xl bg-slate-900 text-white p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-300">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Unique 4-Zone Blueprint System
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Never hunt for where to write again — every content piece has 4 color-coded stations.</h1>
+          <p class="text-xs sm:text-sm text-slate-300">Jump straight to <span class="text-amber-300 font-semibold">01 Hooks</span>, <span class="text-indigo-300 font-semibold">02 Strategy</span>, <span class="text-emerald-300 font-semibold">03 Script</span>, or <span class="text-rose-300 font-semibold">04 Fonts</span> — or press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px]">/</kbd> to jump anywhere instantly.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button data-quick-zone="hooks" class="quick-zone-jump px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold transition">01 Hooks</button>
+          <button data-quick-zone="strategy" class="quick-zone-jump px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold transition">02 Strategy</button>
+          <button data-quick-zone="script" class="quick-zone-jump px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold transition">03 Script</button>
+          <button data-quick-zone="fonts" class="quick-zone-jump px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold transition">04 Fonts</button>
+          <button id="dismiss-banner-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="Hide guide">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Studio Split Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN: Content Projects Pipeline -->
+        <aside class="lg:col-span-4 space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <i data-lucide="folder-kanban" class="w-4 h-4 text-slate-500"></i>
+                Content Pipeline
+                <span id="project-count-pill" class="text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600">0</span>
+              </h2>
+              <button id="new-project-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Content
+              </button>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="flex flex-col sm:flex-row lg:flex-col gap-2">
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="project-search" type="text" placeholder="Filter content titles or tags..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button data-status-filter="all" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition">All</button>
+                <button data-status-filter="Idea" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition">Idea</button>
+                <button data-status-filter="Scripting" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition">Scripting</button>
+                <button data-status-filter="Filming" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition">Filming</button>
+                <button data-status-filter="Published" class="status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition">Published</button>
+              </div>
+            </div>
+
+            <!-- Project List -->
+            <div id="project-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-0.5"></div>
+          </div>
+        </aside>
+
+        <!-- RIGHT COLUMN: Active Content 4-Zone HSSF Workbench -->
+        <div class="lg:col-span-8">
+          <div id="studio-workbench" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Project Meta Header -->
+            <div class="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/50 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="flex-1 space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="active-platform" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                      <option value="Instagram Reel">Instagram Reel</option>
+                      <option value="YouTube Video">YouTube Video</option>
+                      <option value="YouTube Short">YouTube Short</option>
+                      <option value="LinkedIn Post">LinkedIn Post</option>
+                      <option value="Carousel">Carousel</option>
+                      <option value="Podcast / Audio">Podcast / Audio</option>
+                    </select>
+                    <select id="active-status" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                      <option value="Idea">Status: Idea</option>
+                      <option value="Scripting">Status: Scripting</option>
+                      <option value="Filming">Status: Filming</option>
+                      <option value="Editing">Status: Editing</option>
+                      <option value="Published">Status: Published</option>
+                    </select>
+                    <span id="save-indicator" class="text-[11px] text-emerald-600 font-medium inline-flex items-center gap-1 opacity-0 transition-opacity">
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Saved
+                    </span>
+                  </div>
+                  <input id="active-title" type="text" placeholder="Content title..." class="w-full text-lg sm:text-xl font-extrabold text-slate-900 bg-transparent border-0 border-b border-transparent hover:border-slate-200 focus:border-indigo-500 focus:outline-none py-0.5 transition" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="remind-active-btn" type="button" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="alarm-clock-plus" class="w-3.5 h-3.5"></i> Set Alert
+                  </button>
+                  <button id="copy-blueprint-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold flex items-center gap-1 transition" title="Copy full HSSF blueprint">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                  </button>
+                  <button id="delete-project-btn" type="button" class="p-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-400 transition" title="Delete content">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- THE 4-ZONE HSSF COMPASS BAR -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                <button data-zone="hooks" class="zone-tab group text-left p-2.5 rounded-xl border-2 transition flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-amber-100 text-amber-700 font-mono font-bold text-xs">01</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 flex items-center gap-1">Hooks <span id="dot-hooks" class="w-2 h-2 rounded-full bg-slate-300"></span></div>
+                    <div class="text-[10px] text-slate-500 truncate">3-sec openers</div>
+                  </div>
+                </button>
+                <button data-zone="strategy" class="zone-tab group text-left p-2.5 rounded-xl border-2 transition flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-indigo-100 text-indigo-700 font-mono font-bold text-xs">02</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 flex items-center gap-1">Strategy <span id="dot-strategy" class="w-2 h-2 rounded-full bg-slate-300"></span></div>
+                    <div class="text-[10px] text-slate-500 truncate">Angle &amp; CTA</div>
+                  </div>
+                </button>
+                <button data-zone="script" class="zone-tab group text-left p-2.5 rounded-xl border-2 transition flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-700 font-mono font-bold text-xs">03</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 flex items-center gap-1">Script <span id="dot-script" class="w-2 h-2 rounded-full bg-slate-300"></span></div>
+                    <div class="text-[10px] text-slate-500 truncate">Spoken + B-roll</div>
+                  </div>
+                </button>
+                <button data-zone="fonts" class="zone-tab group text-left p-2.5 rounded-xl border-2 transition flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-rose-100 text-rose-700 font-mono font-bold text-xs">04</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 flex items-center gap-1">Fonts <span id="dot-fonts" class="w-2 h-2 rounded-full bg-slate-300"></span></div>
+                    <div class="text-[10px] text-slate-500 truncate">Type &amp; preview</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- ZONE PANELS CONTAINER -->
+            <div class="p-4 sm:p-6">
+
+              <!-- ZONE 01: HOOKS LAB -->
+              <div id="zone-hooks" class="zone-panel space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-100">
+                  <div>
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
+                      <i data-lucide="zap" class="w-3.5 h-3.5"></i> Zone 01 · Hook Lab
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Write multiple opening lines, compare angles, and star your winning 3-second hook.</p>
+                  </div>
+                  <button id="add-hook-btn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition self-start sm:self-auto">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Hook Variation
+                  </button>
+                </div>
+
+                <!-- Hook Variations List -->
+                <div id="hooks-list" class="space-y-3"></div>
+
+                <!-- Visual Opener Note -->
+                <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3.5 space-y-1.5">
+                  <label for="hook-visual-cue" class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> On-Screen Visual Hook (First 3 Seconds)
+                  </label>
+                  <input id="hook-visual-cue" type="text" placeholder="e.g., Hold up notebook with red marker, zoom punch-in on phone screen..." class="w-full px-3 py-2 text-sm rounded-lg border border-amber-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/40" />
+                </div>
+              </div>
+
+              <!-- ZONE 02: STRATEGY DECK -->
+              <div id="zone-strategy" class="zone-panel hidden space-y-4">
+                <div class="pb-3 border-b border-indigo-100">
+                  <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
+                    <i data-lucide="compass" class="w-3.5 h-3.5"></i> Zone 02 · Strategy Deck
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">Lock in who this is for, the core belief shift, retention pattern, and call-to-action before scripting.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label for="strat-audience" class="text-xs font-bold text-slate-700">Target Audience</label>
+                    <input id="strat-audience" type="text" placeholder="e.g., Solo creators struggling with consistency" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="strat-pillar" class="text-xs font-bold text-slate-700">Content Pillar / Goal</label>
+                    <input id="strat-pillar" type="text" placeholder="e.g., Authority + Saves, Product Tease, Story" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label for="strat-angle" class="text-xs font-bold text-slate-700">Core Angle / Big Idea</label>
+                  <textarea id="strat-angle" rows="3" placeholder="What is the 1 sharp takeaway or contrarian truth this piece proves?" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label for="strat-retention" class="text-xs font-bold text-slate-700">Retention / Pacing Pattern</label>
+                    <input id="strat-retention" type="text" placeholder="e.g., Pattern interrupt every 4s + open loop at 0:12" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="strat-cta" class="text-xs font-bold text-slate-700">Call-to-Action (CTA)</label>
+                    <input id="strat-cta" type="text" placeholder='e.g., Comment "SYSTEM" for the template' class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                  </div>
+                </div>
+
+                <!-- Linked Learnings inside Strategy -->
+                <div class="rounded-xl bg-indigo-50/60 border border-indigo-200/70 p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                      <i data-lucide="link-2" class="w-3.5 h-3.5"></i> Linked Learnings Applied Here
+                    </span>
+                    <select id="link-learning-select" class="text-xs px-2 py-1 rounded-lg border border-indigo-200 bg-white text-indigo-800 font-medium focus:outline-none">
+                      <option value="">+ Attach a learning...</option>
+                    </select>
+                  </div>
+                  <div id="linked-learnings-list" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <!-- ZONE 03: SCRIPT STUDIO -->
+              <div id="zone-script" class="zone-panel hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-100">
+                  <div>
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+                      <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Zone 03 · Script Studio
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Write spoken lines alongside visual/B-roll cues. Duration updates live (~140 WPM).</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span id="script-stats" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">0 words · ~0s</span>
+                    <button id="pull-winning-hook-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold flex items-center gap-1 transition" title="Insert winning hook from Zone 01">
+                      <i data-lucide="zap" class="w-3.5 h-3.5"></i> Pull Hook
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div class="md:col-span-7 space-y-1.5">
+                    <label for="script-spoken" class="text-xs font-bold text-slate-700 flex items-center justify-between">
+                      <span>Spoken Script / Voiceover</span>
+                      <span class="text-[11px] font-normal text-slate-400">Hook → Setup → Value → Payoff → CTA</span>
+                    </label>
+                    <textarea id="script-spoken" rows="11" placeholder="Write your exact spoken script here..." class="w-full px-3.5 py-3 text-sm leading-relaxed rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400"></textarea>
+                  </div>
+                  <div class="md:col-span-5 space-y-1.5">
+                    <label for="script-visuals" class="text-xs font-bold text-slate-700">Visuals, B-Roll &amp; On-Screen Text</label>
+                    <textarea id="script-visuals" rows="11" placeholder="[0:00] Close-up talking head&#10;[0:04] Screen recording of workflow&#10;[0:12] Graph paper overlay with yellow highlight&#10;[0:28] Comment keyword bar..." class="w-full px-3.5 py-3 text-xs font-mono leading-relaxed rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ZONE 04: FONTS & TYPOGRAPHY STUDIO -->
+              <div id="zone-fonts" class="zone-panel hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-rose-100">
+                  <div>
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
+                      <i data-lucide="type" class="w-3.5 h-3.5"></i> Zone 04 · Fonts &amp; Caption System
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Pick your exact headline, accent, and caption fonts for this piece and preview them live.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <select id="apply-font-preset-select" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 focus:outline-none">
+                      <option value="">Apply Saved Font Preset...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                  <!-- Controls -->
+                  <div class="md:col-span-7 space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div class="space-y-1">
+                        <label for="font-headline" class="text-xs font-bold text-slate-700">Headline / Title Font</label>
+                        <select id="font-headline" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+                          <option value="'Syne', sans-serif">Syne (Bold Editorial)</option>
+                          <option value="'Bebas Neue', sans-serif">Bebas Neue (Tall Impact)</option>
+                          <option value="'Playfair Display', serif">Playfair Display (Luxury Serif)</option>
+                          <option value="'Space Grotesk', sans-serif">Space Grotesk (Modern Tech)</option>
+                          <option value="'Instrument Serif', serif">Instrument Serif (Creator Editorial)</option>
+                          <option value="'Inter', sans-serif">Inter (Clean Sans)</option>
+                        </select>
+                      </div>
+                      <div class="space-y-1">
+                        <label for="font-caption" class="text-xs font-bold text-slate-700">Caption / Subtitle Font</label>
+                        <select id="font-caption" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+                          <option value="'Inter', sans-serif">Inter (Clean Sans)</option>
+                          <option value="'DM Sans', sans-serif">DM Sans (Friendly Geometric)</option>
+                          <option value="'JetBrains Mono', monospace">JetBrains Mono (Code / Label)</option>
+                          <option value="'Space Grotesk', sans-serif">Space Grotesk (Modern Tech)</option>
+                          <option value="'Instrument Serif', serif">Instrument Serif (Italic Accent)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div class="space-y-1">
+                        <label for="font-highlight-color" class="text-xs font-bold text-slate-700">Highlight / Accent Color</label>
+                        <div class="flex items-center gap-2">
+                          <input id="font-highlight-color" type="color" value="#FACC15" class="w-10 h-9 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white" />
+                          <input id="font-highlight-hex" type="text" value="#FACC15" class="flex-1 px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 bg-slate-50" />
+                        </div>
+                      </div>
+                      <div class="space-y-1">
+                        <label for="font-canvas-theme" class="text-xs font-bold text-slate-700">Preview Surface</label>
+                        <select id="font-canvas-theme" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none">
+                          <option value="dark">Dark Creator Video</option>
+                          <option value="grid">Ice-White Graph Grid</option>
+                          <option value="warm">Warm Paper Editorial</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="space-y-1">
+                      <label for="font-notes" class="text-xs font-bold text-slate-700">Font Styling Rules &amp; Sizing Notes</label>
+                      <textarea id="font-notes" rows="3" placeholder="e.g., Title 68px uppercase, tracking -0.02em; yellow highlighter sweep on keyword; subtitles 34px bottom-third..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30"></textarea>
+                    </div>
+
+                    <button id="save-as-preset-btn" type="button" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                      <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Save Pairing to Font Vault
+                    </button>
+                  </div>
+
+                  <!-- Live 9:16 Preview Card -->
+                  <div class="md:col-span-5 flex flex-col items-center">
+                    <div id="font-live-preview" class="w-full max-w-[240px] aspect-[9/14] rounded-2xl border border-slate-300 shadow-md p-5 flex flex-col justify-between transition-all overflow-hidden relative">
+                      <div class="text-[10px] font-mono uppercase tracking-widest opacity-60 flex items-center justify-between">
+                        <span>LIVE PREVIEW</span>
+                        <span>9:16</span>
+                      </div>
+                      <div class="space-y-3 my-auto">
+                        <div id="preview-headline" class="text-2xl leading-tight font-bold">
+                          Stop losing your best <span id="preview-highlight" class="px-1.5 py-0.5 rounded">content ideas</span>
+                        </div>
+                        <p id="preview-caption" class="text-xs opacity-85 leading-relaxed">
+                          Here is the exact 4-zone system to map hooks, strategy, script, and fonts in 10 minutes.
+                        </p>
+                      </div>
+                      <div class="pt-3 border-t border-current/10 flex items-center justify-between text-[10px] font-mono opacity-70">
+                        <span id="preview-font-label">Syne + Inter</span>
+                        <span>0:03</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LEARNINGS VAULT ==================== -->
+    <section id="view-learnings" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Learnings &amp; Creator Vault</h1>
+          <p class="text-sm text-slate-500">Save frameworks, retention tricks, books, and creator insights — then link them directly into your Strategy Deck.</p>
+        </div>
+        <button id="new-learning-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 transition self-start sm:self-auto shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Learning
+        </button>
+      </div>
+
+      <!-- Search & Category Filter -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-sm">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="learning-search" type="text" placeholder="Search learnings, sources, or takeaways..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div id="learning-category-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button data-lcat="All" class="lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">All</button>
+          <button data-lcat="Hooks" class="lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Hooks</button>
+          <button data-lcat="Strategy" class="lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Strategy</button>
+          <button data-lcat="Storytelling" class="lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Storytelling</button>
+          <button data-lcat="Typography & Design" class="lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Typography &amp; Design</button>
+          <button data-lcat="Mindset" class="lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">Mindset</button>
+        </div>
+      </div>
+
+      <!-- Learnings Grid -->
+      <div id="learnings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: REMINDERS & NOTIFICATIONS ==================== -->
+    <section id="view-reminders" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Smart Reminders &amp; App Notifications</h1>
+          <p class="text-sm text-slate-500">Schedule alerts for filming, posting, hook brainstorming, or revisiting learnings. Alerts ring right inside the app.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="enable-browser-notif-btn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="bell-plus" class="w-4 h-4 text-indigo-600"></i>
+            <span id="browser-notif-label">Enable OS Alerts</span>
+          </button>
+          <button id="test-5s-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+            <i data-lucide="zap" class="w-4 h-4"></i> Fire Test Alert (5s)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Create Reminder Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <i data-lucide="alarm-clock-plus" class="w-4 h-4 text-indigo-600"></i> Schedule New Notification
+          </h2>
+          <form id="reminder-form" class="space-y-3.5">
+            <div class="space-y-1">
+              <label for="rem-title" class="text-xs font-bold text-slate-700">Notification Message</label>
+              <input id="rem-title" type="text" required placeholder="e.g., Film 3 hooks for Reel #14 or Review retention notes" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label for="rem-link-project" class="text-xs font-bold text-slate-700">Attach Content / Zone</label>
+                <select id="rem-link-project" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none">
+                  <option value="">General Reminder</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label for="rem-zone" class="text-xs font-bold text-slate-700">Jump-to Station</label>
+                <select id="rem-zone" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none">
+                  <option value="hooks">01 · Hooks</option>
+                  <option value="strategy">02 · Strategy</option>
+                  <option value="script">03 · Script</option>
+                  <option value="fonts">04 · Fonts</option>
+                  <option value="learnings">Learnings Vault</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label for="rem-datetime" class="text-xs font-bold text-slate-700">Trigger Date &amp; Time</label>
+              <input id="rem-datetime" type="datetime-local" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+
+            <!-- Quick Time Chips -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-quick-mins="0.17" class="quick-time-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-800 text-slate-600 text-[11px] font-semibold transition">+10 sec</button>
+              <button type="button" data-quick-mins="1" class="quick-time-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-800 text-slate-600 text-[11px] font-semibold transition">+1 min</button>
+              <button type="button" data-quick-mins="15" class="quick-time-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-800 text-slate-600 text-[11px] font-semibold transition">+15 min</button>
+              <button type="button" data-quick-mins="60" class="quick-time-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-800 text-slate-600 text-[11px] font-semibold transition">+1 hour</button>
+              <button type="button" data-quick-mins="1440" class="quick-time-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-800 text-slate-600 text-[11px] font-semibold transition">Tomorrow</button>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i> Schedule Notification
+            </button>
+          </form>
+        </div>
+
+        <!-- Upcoming & Triggered Reminders List -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-emerald-600"></i> Scheduled Queue
+              </h2>
+              <span id="live-clock" class="text-xs font-mono text-slate-500"></span>
+            </div>
+            <div id="reminders-upcoming-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <i data-lucide="check-check" class="w-4 h-4 text-slate-400"></i> Delivered / Completed
+            </h2>
+            <div id="reminders-done-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: FONT VAULT ==================== -->
+    <section id="view-fonts" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Font &amp; Typography Vault</h1>
+          <p class="text-sm text-slate-500">Your reusable brand font pairings for Reels, thumbnails, and carousels. Apply any preset to your active project in one click.</p>
+        </div>
+      </div>
+
+      <div id="font-presets-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== GLOBAL QUICK-FINDER MODAL (/) ==================== -->
+  <div id="finder-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 px-4">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
+        <i data-lucide="search" class="w-5 h-5 text-indigo-500 shrink-0"></i>
+        <input id="finder-input" type="text" placeholder="Type 'hooks', 'strategy', 'script', 'fonts', or any title..." class="flex-1 text-sm sm:text-base focus:outline-none text-slate-900 placeholder:text-slate-400" />
+        <button id="close-finder-btn" type="button" class="text-xs font-mono px-2 py-1 rounded bg-slate-100 text-slate-500 hover:bg-slate-200">ESC</button>
+      </div>
+      <div id="finder-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+      <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+        <span>Jump straight to any writing zone or learning</span>
+        <span class="font-mono">H · S · Sc · F</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD/EDIT LEARNING MODAL ==================== -->
+  <div id="learning-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="learning-modal-title" class="font-bold text-slate-900">Add Learning</h3>
+        <button id="close-learning-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="learning-form" class="p-5 space-y-3.5">
+        <input type="hidden" id="learning-edit-id" />
+        <div class="space-y-1">
+          <label for="l-title" class="text-xs font-bold text-slate-700">Title / Core Takeaway</label>
+          <input id="l-title" type="text" required placeholder="e.g., Proof-First Hooks beat Question Hooks by 2x" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="l-category" class="text-xs font-bold text-slate-700">Category</label>
+            <select id="l-category" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+              <option value="Hooks">Hooks</option>
+              <option value="Strategy">Strategy</option>
+              <option value="Storytelling">Storytelling</option>
+              <option value="Typography & Design">Typography &amp; Design</option>
+              <option value="Mindset">Mindset</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="l-source" class="text-xs font-bold text-slate-700">Source (Book, Creator, Video)</label>
+            <input id="l-source" type="text" placeholder="e.g., YouTube breakdown / Book Ch. 4" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white" />
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label for="l-notes" class="text-xs font-bold text-slate-700">Detailed Notes &amp; How to Apply</label>
+          <textarea id="l-notes" rows="4" required placeholder="Write what you learned and how you'll use it in your next content piece..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancel-learning-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save Learning</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BACKUP / EXPORT MODAL ==================== -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">Backup &amp; Restore</h3>
+        <button id="close-backup-modal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">Your projects, learnings, fonts, and reminders are saved automatically in your browser. Export a JSON snapshot anytime to back up or move devices.</p>
+        <div class="flex flex-col gap-2">
+          <button id="export-json-btn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="download" class="w-4 h-4"></i> Download Backup (.json)
+          </button>
+          <label class="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i> Import Backup (.json)
+            <input id="import-json-input" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE IN-APP NOTIFICATION TOAST STACK -->
+  <div id="toast-stack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'studioos_hssf_v1';
+
+      // ---------- DEFAULT STARTER DATA ----------
+      function getDefaultState() {
+        const now = Date.now();
+        return {
+          activeView: 'studio',
+          activeProjectId: 'p1',
+          activeZone: 'hooks',
+          statusFilter: 'all',
+          learningCategory: 'All',
+          soundEnabled: true,
+          bannerDismissed: false,
+          projects: [
+            {
+              id: 'p1',
+              title: 'Why 90% of Reels Lose Viewers in 3 Seconds',
+              platform: 'Instagram Reel',
+              status: 'Scripting',
+              updatedAt: now - 3600 * 1000,
+              hooks: [
+                { id: 'h1', angle: 'Proof-First', text: 'I audited 40 viral Reels—every single one cut the intro greeting.', winner: true },
+                { id: 'h2', angle: 'Contrarian', text: 'Stop saying "Hey guys" if you want people to watch past second 3.', winner: false },
+                { id: 'h3', angle: 'Curiosity', text: 'There is one invisible mistake killing your watch time right at 0:02.', winner: false }
+              ],
+              hookVisualCue: 'Show retention drop-off graph on phone, red circle around 0:03 mark, fast zoom-in.',
+              strategy: {
+                audience: 'Creators & freelancers growing on Reels/Shorts',
+                pillar: 'Authority + Saves',
+                angle: 'Viewers decide to stay based on immediate visual + verbal tension, not warm-up intros.',
+                retention: 'Pattern interrupt every 3.5s; switch between talking head & graph-grid overlay.',
+                cta: 'Comment "HOOKS" and I will send my 10-hook checklist.',
+                linkedLearningIds: ['l1', 'l2']
+              },
+              script: {
+                spoken: 'I audited 40 viral Reels—every single one cut the intro greeting.\n\nMost creators waste their first 3 seconds saying "Hey guys, today I want to talk about..." By the time you get to the point, 60% of viewers already swiped.\n\nInstead, start inside the proof. Show the result first, then rewind and explain the 2 steps that made it happen.\n\nTry cutting your first sentence on your next edit—and comment "HOOKS" if you want my 10-hook checklist.',
+                visuals: '[0:00] Talking head + bold yellow highlight on "40 viral Reels"\n[0:04] Graph-grid canvas showing 60% drop-off curve\n[0:12] Split screen: Weak intro vs Proof-First opener\n[0:24] Live typing CTA bar: HOOKS'
+              },
+              fonts: {
+                headline: "'Syne', sans-serif",
+                caption: "'Inter', sans-serif",
+                highlightColor: '#FACC15',
+                canvasTheme: 'grid',
+                notes: 'Headline: Syne 800 uppercase, tight tracking. Highlight key numbers in electric yellow (#FACC15). Captions: Inter SemiBold 32px.'
+              }
+            },
+            {
+              id: 'p2',
+              title: 'My 15-Minute Weekly Content Planning System',
+              platform: 'YouTube Video',
+              status: 'Idea',
+              updatedAt: now - 7200 * 1000,
+              hooks: [
+                { id: 'h4', angle: 'Outcome', text: 'How I plan 7 days of content in 15 minutes without staring at a blank page.', winner: true }
+              ],
+              hookVisualCue: 'Overhead desk shot with timer set to 15:00.',
+              strategy: {
+                audience: 'Busy solo creators & students',
+                pillar: 'Workflow Tutorial',
+                angle: 'Separate Hook, Strategy, Script, and Fonts so your brain stops context-switching.',
+                retention: 'Show real countdown timer in corner as each zone gets filled.',
+                cta: 'Subscribe for next week’s editing breakdown.',
+                linkedLearningIds: ['l3']
+              },
+              script: {
+                spoken: '',
+                visuals: ''
+              },
+              fonts: {
+                headline: "'Space Grotesk', sans-serif",
+                caption: "'DM Sans', sans-serif",
+                highlightColor: '#38BDF8',
+                canvasTheme: 'dark',
+                notes: 'Clean tech vibe. Space Grotesk Bold titles, DM Sans subtitles with subtle shadow.'
+              }
+            },
+            {
+              id: 'p3',
+              title: '3 Font Pairings That Instantly Upgrade Your Videos',
+              platform: 'Carousel',
+              status: 'Filming',
+              updatedAt: now - 86400 * 1000,
+              hooks: [
+                { id: 'h5', angle: 'Visual Proof', text: 'Same script, different typography—look how much more trustworthy Slide 2 feels.', winner: true }
+              ],
+              hookVisualCue: 'Before/After split slide comparing default font vs Editorial Serif + Sans pairing.',
+              strategy: {
+                audience: 'Design-conscious creators & educators',
+                pillar: 'Visual Craft + Shares',
+                angle: 'Typography signals authority before anyone reads the second sentence.',
+                retention: 'Each slide reveals 1 pairing with exact weights and hex highlight.',
+                cta: 'Save this carousel for your next edit.',
+                linkedLearningIds: ['l4']
+              },
+              script: {
+                spoken: 'Slide 1: Same words, 10x more authority.\nSlide 2: Pairing #1 — Instrument Serif + Inter.\nSlide 3: Pairing #2 — Syne + JetBrains Mono.\nSlide 4: Pairing #3 — Bebas Neue + DM Sans.',
+                visuals: 'High-contrast paper background, bold specimen cards, hex color swatches.'
+              },
+              fonts: {
+                headline: "'Instrument Serif', serif",
+                caption: "'Inter', sans-serif",
+                highlightColor: '#FB7185',
+                canvasTheme: 'warm',
+                notes: 'Italic serif for emotional words, crisp Inter for explanations.'
+              }
+            }
+          ],
+          learnings: [
+            {
+              id: 'l1',
+              title: 'Cut the Throat-Clearing Intro',
+              category: 'Hooks',
+              source: 'Retention Audit Notes',
+              notes: 'Never open with "Hey guys" or "Today we are going to...". Start directly on the tension, proof, or surprising claim within the first 1.5 seconds.',
+              pinned: true,
+              createdAt: now - 172800 * 1000
+            },
+            {
+              id: 'l2',
+              title: '3–4 Second Visual Pattern Interrupts',
+              category: 'Storytelling',
+              source: 'Short-Form Editing Breakdown',
+              notes: 'Change the visual state every 3–4 seconds: alternate between warm talking head, B-roll, zoom punch-in, or a clean explainer canvas so the eye stays engaged.',
+              pinned: true,
+              createdAt: now - 150000 * 1000
+            },
+            {
+              id: 'l3',
+              title: 'Batch by Mode, Not by Video',
+              category: 'Strategy',
+              source: 'Creator Productivity Podcast',
+              notes: 'Writing hooks uses a different mental muscle than formatting fonts or filming. Write 5 hooks together, then script, then design typography.',
+              pinned: false,
+              createdAt: now - 90000 * 1000
+            },
+            {
+              id: 'l4',
+              title: 'High-Contrast Serif + Neutral Sans Pairing',
+              category: 'Typography & Design',
+              source: 'Editorial Design Study',
+              notes: 'Pair an expressive serif (Instrument Serif or Playfair Display) for key hook words with a neutral sans (Inter or DM Sans) for captions so text stays effortless to read at small sizes.',
+              pinned: false,
+              createdAt: now - 40000 * 1000
+            }
+          ],
+          fontPresets: [
+            {
+              id: 'fp1',
+              name: 'Creator Editorial Grid',
+              headline: "'Syne', sans-serif",
+              caption: "'Inter', sans-serif",
+              highlightColor: '#FACC15',
+              canvasTheme: 'grid',
+              notes: 'Bold Syne headlines on ice-white graph grid with electric yellow keyword highlights.'
+            },
+            {
+              id: 'fp2',
+              name: 'Luxury Storyteller',
+              headline: "'Instrument Serif', serif",
+              caption: "'Inter', sans-serif",
+              highlightColor: '#FB7185',
+              canvasTheme: 'warm',
+              notes: 'Warm editorial paper canvas with expressive serif headlines and crisp sans captions.'
+            },
+            {
+              id: 'fp3',
+              name: 'High-Impact Reel',
+              headline: "'Bebas Neue', sans-serif",
+              caption: "'DM Sans', sans-serif",
+              highlightColor: '#38BDF8',
+              canvasTheme: 'dark',
+              notes: 'Tall condensed headlines on dark background for high-energy short-form videos.'
+            }
+          ],
+          reminders: [
+            {
+              id: 'r1',
+              title: 'Finalize winning hook & B-roll for "90% of Reels" script',
+              projectId: 'p1',
+              zone: 'hooks',
+              triggerAt: now + 25 * 60 * 1000,
+              triggered: false,
+              completed: false
+            },
+            {
+              id: 'r2',
+              title: 'Pick final font weights for Carousel #3 before exporting',
+              projectId: 'p3',
+              zone: 'fonts',
+              triggerAt: now + 3 * 3600 * 1000,
+              triggered: false,
+              completed: false
+            }
+          ],
+          notifications: [
+            {
+              id: 'n_welcome',
+              title: 'Welcome to StudioOS (H·S·Sc·F)',
+              body: 'Click "Test Alert in 5s" anytime to preview live in-app notifications with sound.',
+              time: now,
+              read: false,
+              projectId: 'p1',
+              zone: 'hooks'
+            }
+          ]
+        };
+      }
+
+      // ---------- STATE LOAD / SAVE ----------
+      let state = loadState();
+      let tickIntervalId = null;
+      let saveTimeoutId = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.projects)) {
+              return Object.assign(getDefaultState(), parsed);
+            }
+          }
+        } catch (e) {}
+        return getDefaultState();
+      }
+
+      function saveState(showIndicator = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        if (showIndicator) {
+          const ind = document.getElementById('save-indicator');
+          if (ind) {
+            ind.classList.remove('opacity-0');
+            clearTimeout(saveTimeoutId);
+            saveTimeoutId = setTimeout(() => ind.classList.add('opacity-0'), 1400);
+          }
+        }
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ---------- SYNTHESIZED NOTIFICATION CHIME (WEB AUDIO) ----------
+      function playChime() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          const notes = [587.33, 880.0]; // D5 -> A5 clean chime
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.13 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.13);
+            osc.stop(now + idx * 0.13 + 0.48);
+          });
+        } catch (e) {}
+      }
+
+      // ---------- IN-APP TOAST NOTIFICATION ----------
+      function showToast({ title, body, accent = 'indigo', actionLabel = null, onAction = null, duration = 6500 }) {
+        const stack = document.getElementById('toast-stack');
+        const el = document.createElement('div');
+        const accentMap = {
+          indigo: 'border-indigo-200 bg-white text-slate-900',
+          rose: 'border-rose-200 bg-white text-slate-900',
+          emerald: 'border-emerald-200 bg-white text-slate-900',
+          amber: 'border-amber-200 bg-white text-slate-900'
+        };
+        const dotMap = {
+          indigo: 'bg-indigo-600',
+          rose: 'bg-rose-600',
+          emerald: 'bg-emerald-600',
+          amber: 'bg-amber-500'
+        };
+        el.className = `toast-enter pointer-events-auto rounded-2xl border shadow-xl p-3.5 flex items-start gap-3 ${accentMap[accent] || accentMap.indigo}`;
+        el.innerHTML = `
+          <div class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${dotMap[accent] || dotMap.indigo}"></div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-bold text-slate-900">${escapeHtml(title)}</div>
+            ${body ? `<div class="text-xs text-slate-600 mt-0.5 leading-snug">${escapeHtml(body)}</div>` : ''}
+            ${actionLabel ? `<button type="button" class="toast-action mt-2 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline">${escapeHtml(actionLabel)}</button>` : ''}
+          </div>
+          <button type="button" class="toast-close p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        stack.appendChild(el);
+        lucide.createIcons({ nodes: [el] });
+
+        const remove = () => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateX(20px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 200);
+        };
+        el.querySelector('.toast-close').addEventListener('click', remove);
+        if (actionLabel && onAction) {
+          el.querySelector('.toast-action').addEventListener('click', () => {
+            onAction();
+            remove();
+          });
+        }
+        setTimeout(remove, duration);
+      }
+
+      // ---------- NAVIGATION ----------
+      function setView(viewName) {
+        state.activeView = viewName;
+        saveState();
+        ['studio', 'learnings', 'reminders', 'fonts'].forEach(v => {
+          const sec = document.getElementById('view-' + v);
+          if (sec) sec.classList.toggle('hidden', v !== viewName);
+        });
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === viewName;
+          btn.className = `nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 ${
+            active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+        document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+          const active = btn.dataset.nav === viewName;
+          btn.className = `nav-btn-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 ${
+            active ? 'bg-slate-900 text-white' : 'text-slate-600'
+          }`;
+        });
+        renderAll();
+      }
+
+      function jumpToProjectZone(projectId, zone) {
+        if (projectId && state.projects.some(p => p.id === projectId)) {
+          state.activeProjectId = projectId;
+        }
+        if (zone === 'learnings') {
+          setView('learnings');
+          return;
+        }
+        if (['hooks', 'strategy', 'script', 'fonts'].includes(zone)) {
+          state.activeZone = zone;
+        }
+        setView('studio');
+      }
+
+      // ---------- ACTIVE PROJECT HELPER ----------
+      function getActiveProject() {
+        let proj = state.projects.find(p => p.id === state.activeProjectId);
+        if (!proj && state.projects.length > 0) {
+          proj = state.projects[0];
+          state.activeProjectId = proj.id;
+        }
+        return proj || null;
+      }
+
+      function getZoneCompletion(p) {
+        const hasHooks = Array.isArray(p.hooks) && p.hooks.some(h => h.text && h.text.trim().length > 0);
+        const hasStrat = Boolean(p.strategy && (p.strategy.angle?.trim() || p.strategy.audience?.trim() || p.strategy.cta?.trim()));
+        const hasScript = Boolean(p.script && (p.script.spoken?.trim() || p.script.visuals?.trim()));
+        const hasFonts = Boolean(p.fonts && p.fonts.headline);
+        return { hooks: hasHooks, strategy: hasStrat, script: hasScript, fonts: hasFonts };
+      }
+
+      // ---------- RENDER STUDIO ----------
+      function renderStudio() {
+        const banner = document.getElementById('hssf-banner');
+        if (banner) banner.classList.toggle('hidden', state.bannerDismissed);
+
+        // Status filter buttons
+        document.querySelectorAll('.status-filter-btn').forEach(btn => {
+          const active = btn.dataset.statusFilter === state.statusFilter;
+          btn.className = `status-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition ${
+            active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+        });
+
+        const searchQ = (document.getElementById('project-search')?.value || '').trim().toLowerCase();
+        const filtered = state.projects.filter(p => {
+          if (state.statusFilter !== 'all' && p.status !== state.statusFilter) return false;
+          if (searchQ) {
+            const hay = `${p.title} ${p.platform} ${p.status} ${p.strategy?.angle || ''}`.toLowerCase();
+            if (!hay.includes(searchQ)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('project-count-pill').textContent = state.projects.length;
+        const listEl = document.getElementById('project-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-8 px-3 text-xs text-slate-400">No content matches this filter.<br/>Click <strong>+ New Content</strong> to start one.</div>`;
+        } else {
+          listEl.innerHTML = filtered.map(p => {
+            const comp = getZoneCompletion(p);
+            const isActive = p.id === state.activeProjectId;
+            return `
+              <div data-select-project="${p.id}" class="cursor-pointer rounded-xl p-3 border transition ${
+                isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-50/70 hover:bg-white border-slate-200/80 text-slate-900'
+              }">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                    isActive ? 'bg-slate-800 text-slate-200' : 'bg-white border border-slate-200 text-slate-600'
+                  }">${escapeHtml(p.platform)}</span>
+                  <span class="text-[10px] font-mono ${isActive ? 'text-slate-300' : 'text-slate-400'}">${escapeHtml(p.status)}</span>
+                </div>
+                <div class="font-bold text-xs sm:text-sm leading-snug line-clamp-2 mb-2.5">${escapeHtml(p.title || 'Untitled Content')}</div>
+                <!-- Mini HSSF Status Pills -->
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-card-zone="${p.id}|hooks" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition ${
+                    comp.hooks ? 'bg-amber-400 text-amber-950' : (isActive ? 'bg-slate-800 text-slate-500' : 'bg-slate-200 text-slate-400')
+                  }" title="Jump to Hooks">H</button>
+                  <button type="button" data-card-zone="${p.id}|strategy" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition ${
+                    comp.strategy ? 'bg-indigo-400 text-indigo-950' : (isActive ? 'bg-slate-800 text-slate-500' : 'bg-slate-200 text-slate-400')
+                  }" title="Jump to Strategy">S</button>
+                  <button type="button" data-card-zone="${p.id}|script" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition ${
+                    comp.script ? 'bg-emerald-400 text-emerald-950' : (isActive ? 'bg-slate-800 text-slate-500' : 'bg-slate-200 text-slate-400')
+                  }" title="Jump to Script">Sc</button>
+                  <button type="button" data-card-zone="${p.id}|fonts" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition ${
+                    comp.fonts ? 'bg-rose-400 text-rose-950' : (isActive ? 'bg-slate-800 text-slate-500' : 'bg-slate-200 text-slate-400')
+                  }" title="Jump to Fonts">F</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Bind project list clicks
+        listEl.querySelectorAll('[data-select-project]').forEach(card => {
+          card.addEventListener('click', () => {
+            state.activeProjectId = card.dataset.selectProject;
+            saveState();
+            renderStudio();
+          });
+        });
+        listEl.querySelectorAll('[data-card-zone]').forEach(pill => {
+          pill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const [pid, z] = pill.dataset.cardZone.split('|');
+            state.activeProjectId = pid;
+            state.activeZone = z;
+            saveState();
+            renderStudio();
+          });
+        });
+
+        renderWorkbench();
+      }
+
+      function renderWorkbench() {
+        const proj = getActiveProject();
+        const wb = document.getElementById('studio-workbench');
+        if (!proj) {
+          wb.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">No content projects yet. Click <strong>+ New Content</strong> to create your first blueprint.</div>`;
+          return;
+        }
+
+        document.getElementById('active-title').value = proj.title || '';
+        document.getElementById('active-platform').value = proj.platform || 'Instagram Reel';
+        document.getElementById('active-status').value = proj.status || 'Idea';
+
+        // Zone completion dots & active tab styling
+        const comp = getZoneCompletion(proj);
+        const zoneStyles = {
+          hooks: { active: 'border-amber-400 bg-amber-50/70', idle: 'border-slate-200 bg-white hover:border-amber-200', dot: 'bg-amber-500' },
+          strategy: { active: 'border-indigo-400 bg-indigo-50/70', idle: 'border-slate-200 bg-white hover:border-indigo-200', dot: 'bg-indigo-500' },
+          script: { active: 'border-emerald-400 bg-emerald-50/70', idle: 'border-slate-200 bg-white hover:border-emerald-200', dot: 'bg-emerald-500' },
+          fonts: { active: 'border-rose-400 bg-rose-50/70', idle: 'border-slate-200 bg-white hover:border-rose-200', dot: 'bg-rose-500' }
+        };
+
+        document.querySelectorAll('.zone-tab').forEach(tab => {
+          const z = tab.dataset.zone;
+          const st = zoneStyles[z];
+          tab.className = `zone-tab group text-left p-2.5 rounded-xl border-2 transition flex items-center gap-2.5 ${
+            state.activeZone === z ? st.active : st.idle
+          }`;
+          const dot = document.getElementById('dot-' + z);
+          if (dot) dot.className = `w-2 h-2 rounded-full ${comp[z] ? st.dot : 'bg-slate-300'}`;
+        });
+
+        ['hooks', 'strategy', 'script', 'fonts'].forEach(z => {
+          const panel = document.getElementById('zone-' + z);
+          if (panel) panel.classList.toggle('hidden', state.activeZone !== z);
+        });
+
+        // Zone 01: Hooks
+        renderHooksZone(proj);
+        // Zone 02: Strategy
+        renderStrategyZone(proj);
+        // Zone 03: Script
+        renderScriptZone(proj);
+        // Zone 04: Fonts
+        renderFontsZone(proj);
+
+        lucide.createIcons();
+      }
+
+      function renderHooksZone(proj) {
+        const list = document.getElementById('hooks-list');
+        if (!proj.hooks) proj.hooks = [];
+        if (proj.hooks.length === 0) {
+          list.innerHTML = `<div class="rounded-xl border border-dashed border-amber-300 bg-amber-50/40 p-6 text-center text-xs text-amber-800">No hooks yet. Click <strong>Add Hook Variation</strong> to test 2–3 strong opening lines.</div>`;
+        } else {
+          list.innerHTML = proj.hooks.map((h, i) => {
+            const words = (h.text || '').trim() ? h.text.trim().split(/\s+/).length : 0;
+            const secs = (words / 2.5).toFixed(1);
+            return `
+              <div class="rounded-xl border p-3.5 transition ${h.winner ? 'border-amber-400 bg-amber-50/60 shadow-sm' : 'border-slate-200 bg-slate-50/50'}">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-mono font-bold text-slate-500">#${i + 1}</span>
+                    <select data-hook-angle="${h.id}" class="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700">
+                      ${['Proof-First', 'Curiosity', 'Contrarian', 'Outcome', 'Story', 'Visual Proof'].map(opt =>
+                        `<option value="${opt}" ${h.angle === opt ? 'selected' : ''}>${opt}</option>`
+                      ).join('')}
+                    </select>
+                    <span class="text-[11px] font-mono text-slate-400">${words}w · ~${secs}s</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-hook-winner="${h.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition ${
+                      h.winner ? 'bg-amber-500 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-amber-300'
+                    }">
+                      <i data-lucide="star" class="w-3 h-3"></i> ${h.winner ? 'Winning Hook' : 'Pick Winner'}
+                    </button>
+                    <button type="button" data-hook-del="${h.id}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete hook">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <textarea data-hook-text="${h.id}" rows="2" placeholder="Write your punchy first line..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400/40">${escapeHtml(h.text)}</textarea>
+              </div>
+            `;
+          }).join('');
+        }
+
+        document.getElementById('hook-visual-cue').value = proj.hookVisualCue || '';
+
+        list.querySelectorAll('[data-hook-text]').forEach(ta => {
+          ta.addEventListener('input', () => {
+            const h = proj.hooks.find(x => x.id === ta.dataset.hookText);
+            if (h) {
+              h.text = ta.value;
+              saveState(true);
+              const words = h.text.trim() ? h.text.trim().split(/\s+/).length : 0;
+              const statSpan = ta.closest('div').querySelector('.font-mono.text-slate-400');
+              if (statSpan) statSpan.textContent = `${words}w · ~${(words / 2.5).toFixed(1)}s`;
+            }
+          });
+        });
+        list.querySelectorAll('[data-hook-angle]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const h = proj.hooks.find(x => x.id === sel.dataset.hookAngle);
+            if (h) { h.angle = sel.value; saveState(true); }
+          });
+        });
+        list.querySelectorAll('[data-hook-winner]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            proj.hooks.forEach(x => x.winner = (x.id === btn.dataset.hookWinner));
+            saveState(true);
+            renderHooksZone(proj);
+            lucide.createIcons();
+          });
+        });
+        list.querySelectorAll('[data-hook-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            proj.hooks = proj.hooks.filter(x => x.id !== btn.dataset.hookDel);
+            saveState(true);
+            renderStudio();
+          });
+        });
+      }
+
+      function renderStrategyZone(proj) {
+        const s = proj.strategy || (proj.strategy = { audience: '', pillar: '', angle: '', retention: '', cta: '', linkedLearningIds: [] });
+        document.getElementById('strat-audience').value = s.audience || '';
+        document.getElementById('strat-pillar').value = s.pillar || '';
+        document.getElementById('strat-angle').value = s.angle || '';
+        document.getElementById('strat-retention').value = s.retention || '';
+        document.getElementById('strat-cta').value = s.cta || '';
+
+        const sel = document.getElementById('link-learning-select');
+        const linked = s.linkedLearningIds || [];
+        sel.innerHTML = `<option value="">+ Attach a learning...</option>` +
+          state.learnings.filter(l => !linked.includes(l.id)).map(l =>
+            `<option value="${l.id}">${escapeHtml(l.title)} (${escapeHtml(l.category)})</option>`
+          ).join('');
+
+        const chipBox = document.getElementById('linked-learnings-list');
+        if (linked.length === 0) {
+          chipBox.innerHTML = `<span class="text-xs text-indigo-700/60">No learnings attached yet. Attach one from your Learnings Vault above.</span>`;
+        } else {
+          chipBox.innerHTML = linked.map(lid => {
+            const l = state.learnings.find(x => x.id === lid);
+            if (!l) return '';
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-indigo-900">
+                <i data-lucide="book-open" class="w-3 h-3 text-indigo-500"></i>
+                ${escapeHtml(l.title)}
+                <button type="button" data-unlink-learning="${lid}" class="text-indigo-400 hover:text-rose-600 ml-0.5">&times;</button>
+              </span>
+            `;
+          }).join('');
+          chipBox.querySelectorAll('[data-unlink-learning]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              s.linkedLearningIds = s.linkedLearningIds.filter(id => id !== btn.dataset.unlinkLearning);
+              saveState(true);
+              renderStrategyZone(proj);
+              lucide.createIcons();
+            });
+          });
+        }
+      }
+
+      function renderScriptZone(proj) {
+        const sc = proj.script || (proj.script = { spoken: '', visuals: '' });
+        document.getElementById('script-spoken').value = sc.spoken || '';
+        document.getElementById('script-visuals').value = sc.visuals || '';
+        updateScriptStats(sc.spoken || '');
+      }
+
+      function updateScriptStats(text) {
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        const secs = Math.round((words / 140) * 60);
+        const label = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
+        const el = document.getElementById('script-stats');
+        if (el) el.textContent = `${words} words · ~${label}`;
+      }
+
+      function renderFontsZone(proj) {
+        const f = proj.fonts || (proj.fonts = {
+          headline: "'Syne', sans-serif",
+          caption: "'Inter', sans-serif",
+          highlightColor: '#FACC15',
+          canvasTheme: 'dark',
+          notes: ''
+        });
+        document.getElementById('font-headline').value = f.headline;
+        document.getElementById('font-caption').value = f.caption;
+        document.getElementById('font-highlight-color').value = f.highlightColor || '#FACC15';
+        document.getElementById('font-highlight-hex').value = f.highlightColor || '#FACC15';
+        document.getElementById('font-canvas-theme').value = f.canvasTheme || 'dark';
+        document.getElementById('font-notes').value = f.notes || '';
+
+        const presetSel = document.getElementById('apply-font-preset-select');
+        presetSel.innerHTML = `<option value="">Apply Saved Font Preset...</option>` +
+          state.fontPresets.map(fp => `<option value="${fp.id}">${escapeHtml(fp.name)}</option>`).join('');
+
+        updateFontPreview(proj);
+      }
+
+      function updateFontPreview(proj) {
+        const f = proj.fonts;
+        const box = document.getElementById('font-live-preview');
+        const headEl = document.getElementById('preview-headline');
+        const capEl = document.getElementById('preview-caption');
+        const hiEl = document.getElementById('preview-highlight');
+        const labelEl = document.getElementById('preview-font-label');
+
+        box.classList.remove('bg-slate-900', 'text-white', 'bg-white', 'text-slate-900', 'graph-bg', 'bg-amber-50', 'text-stone-900');
+        if (f.canvasTheme === 'grid') {
+          box.classList.add('bg-white', 'text-slate-900', 'graph-bg');
+        } else if (f.canvasTheme === 'warm') {
+          box.classList.add('bg-amber-50', 'text-stone-900');
+        } else {
+          box.classList.add('bg-slate-900', 'text-white');
+        }
+
+        headEl.style.fontFamily = f.headline;
+        capEl.style.fontFamily = f.caption;
+        hiEl.style.backgroundColor = f.highlightColor || '#FACC15';
+        hiEl.style.color = '#0F172A';
+
+        const cleanName = s => (s || '').split(',')[0].replace(/['"]/g, '');
+        labelEl.textContent = `${cleanName(f.headline)} + ${cleanName(f.caption)}`;
+      }
+
+      // ---------- RENDER LEARNINGS ----------
+      function renderLearnings() {
+        document.querySelectorAll('.lcat-btn').forEach(btn => {
+          const active = btn.dataset.lcat === state.learningCategory;
+          btn.className = `lcat-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+            active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+        });
+
+        const q = (document.getElementById('learning-search')?.value || '').trim().toLowerCase();
+        const items = state.learnings
+          .filter(l => {
+            if (state.learningCategory !== 'All' && l.category !== state.learningCategory) return false;
+            if (q && !`${l.title} ${l.notes} ${l.source} ${l.category}`.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.createdAt - a.createdAt);
+
+        const grid = document.getElementById('learnings-grid');
+        if (items.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">No learnings found. Click <strong>Add Learning</strong> to capture a new insight.</div>`;
+          return;
+        }
+
+        const badgeColor = {
+          'Hooks': 'bg-amber-100 text-amber-800',
+          'Strategy': 'bg-indigo-100 text-indigo-800',
+          'Storytelling': 'bg-emerald-100 text-emerald-800',
+          'Typography & Design': 'bg-rose-100 text-rose-800',
+          'Mindset': 'bg-slate-200 text-slate-700'
+        };
+
+        grid.innerHTML = items.map(l => `
+          <article class="bg-white rounded-2xl border ${l.pinned ? 'border-amber-300 ring-1 ring-amber-200/70' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${badgeColor[l.category] || 'bg-slate-100 text-slate-700'}">${escapeHtml(l.category)}</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-pin-learning="${l.id}" class="p-1 rounded-lg transition ${l.pinned ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}" title="Pin learning">
+                    <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-edit-learning="${l.id}" class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Edit">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-del-learning="${l.id}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(l.title)}</h3>
+              <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(l.notes)}</p>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400 truncate">${escapeHtml(l.source || 'Personal Note')}</span>
+              <button type="button" data-apply-learning="${l.id}" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 shrink-0 flex items-center gap-1">
+                <i data-lucide="link-2" class="w-3 h-3"></i> Link to Active
+              </button>
+            </div>
+          </article>
+        `).join('');
+
+        grid.querySelectorAll('[data-pin-learning]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const l = state.learnings.find(x => x.id === btn.dataset.pinLearning);
+            if (l) { l.pinned = !l.pinned; saveState(); renderLearnings(); }
+          });
+        });
+        grid.querySelectorAll('[data-edit-learning]').forEach(btn => {
+          btn.addEventListener('click', () => openLearningModal(btn.dataset.editLearning));
+        });
+        grid.querySelectorAll('[data-del-learning]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.learnings = state.learnings.filter(x => x.id !== btn.dataset.delLearning);
+            saveState();
+            renderLearnings();
+          });
+        });
+        grid.querySelectorAll('[data-apply-learning]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const proj = getActiveProject();
+            if (!proj) return;
+            if (!proj.strategy.linkedLearningIds) proj.strategy.linkedLearningIds = [];
+            if (!proj.strategy.linkedLearningIds.includes(btn.dataset.applyLearning)) {
+              proj.strategy.linkedLearningIds.push(btn.dataset.applyLearning);
+              saveState();
+            }
+            showToast({
+              title: 'Linked to Strategy Deck',
+              body: `Attached to "${proj.title}".`,
+              accent: 'indigo',
+              actionLabel: 'Open Strategy',
+              onAction: () => jumpToProjectZone(proj.id, 'strategy')
+            });
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      // ---------- RENDER REMINDERS & NOTIFICATIONS ----------
+      function formatRelativeTime(ts) {
+        const diff = ts - Date.now();
+        if (diff <= 0) return 'Due now';
+        const sec = Math.round(diff / 1000);
+        if (sec < 60) return `in ${sec}s`;
+        const min = Math.round(sec / 60);
+        if (min < 60) return `in ${min}m`;
+        const hr = Math.round(min / 60);
+        if (hr < 24) return `in ${hr}h`;
+        return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function renderReminders() {
+        const projSel = document.getElementById('rem-link-project');
+        const currentVal = projSel.value;
+        projSel.innerHTML = `<option value="">General Reminder</option>` +
+          state.projects.map(p => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join('');
+        if (currentVal) projSel.value = currentVal;
+
+        const upcoming = state.reminders.filter(r => !r.triggered && !r.completed).sort((a, b) => a.triggerAt - b.triggerAt);
+        const done = state.reminders.filter(r => r.triggered || r.completed).sort((a, b) => b.triggerAt - a.triggerAt);
+
+        document.getElementById('nav-rem-count').textContent = upcoming.length;
+
+        const upEl = document.getElementById('reminders-upcoming-list');
+        if (upcoming.length === 0) {
+          upEl.innerHTML = `<div class="text-xs text-slate-400 py-5 text-center">No scheduled notifications. Add one on the left or click <strong>Fire Test Alert (5s)</strong>.</div>`;
+        } else {
+          upEl.innerHTML = upcoming.map(r => {
+            const p = state.projects.find(x => x.id === r.projectId);
+            return `
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-sm font-bold text-slate-900">${escapeHtml(r.title)}</div>
+                  <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                    <span class="font-mono font-semibold text-indigo-600">${formatRelativeTime(r.triggerAt)}</span>
+                    <span>· ${new Date(r.triggerAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                    ${p ? `<span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 truncate max-w-[180px]">${escapeHtml(p.title)}</span>` : ''}
+                    <span class="uppercase font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">${escapeHtml(r.zone)}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-trigger-now="${r.id}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 transition">Test Now</button>
+                  <button type="button" data-del-rem="${r.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const doneEl = document.getElementById('reminders-done-list');
+        if (done.length === 0) {
+          doneEl.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">No delivered alerts yet.</div>`;
+        } else {
+          doneEl.innerHTML = done.slice(0, 10).map(r => `
+            <div class="rounded-xl border border-slate-100 bg-slate-50/40 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="line-through text-slate-500 font-medium">${escapeHtml(r.title)}</span>
+                <span class="text-[10px] text-slate-400 ml-2">${new Date(r.triggerAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-snooze-rem="${r.id}" class="text-[11px] font-semibold text-indigo-600 hover:underline">+5m</button>
+                <button type="button" data-del-rem="${r.id}" class="text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        document.querySelectorAll('[data-trigger-now]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = state.reminders.find(x => x.id === btn.dataset.triggerNow);
+            if (r) fireReminder(r);
+          });
+        });
+        document.querySelectorAll('[data-snooze-rem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = state.reminders.find(x => x.id === btn.dataset.snoozeRem);
+            if (r) {
+              r.triggerAt = Date.now() + 5 * 60 * 1000;
+              r.triggered = false;
+              r.completed = false;
+              saveState();
+              renderReminders();
+              showToast({ title: 'Snoozed +5 minutes', body: r.title, accent: 'indigo' });
+            }
+          });
+        });
+        document.querySelectorAll('[data-del-rem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.reminders = state.reminders.filter(x => x.id !== btn.dataset.delRem);
+            saveState();
+            renderReminders();
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      function renderNotificationDropdown() {
+        const unread = state.notifications.filter(n => !n.read).length;
+        const badge = document.getElementById('notif-badge');
+        badge.textContent = unread;
+        badge.classList.toggle('hidden', unread === 0);
+        document.getElementById('notif-unread-label').textContent = `${unread} new`;
+
+        const list = document.getElementById('notif-list');
+        if (state.notifications.length === 0) {
+          list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">All caught up! No notifications yet.</div>`;
+          return;
+        }
+
+        list.innerHTML = state.notifications.slice(0, 20).map(n => `
+          <div data-open-notif="${n.id}" class="p-3.5 hover:bg-slate-50 cursor-pointer transition flex items-start gap-2.5 ${n.read ? 'opacity-70' : 'bg-indigo-50/30'}">
+            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.read ? 'bg-slate-300' : 'bg-rose-500'}"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-900">${escapeHtml(n.title)}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(n.body)}</div>
+              <div class="text-[10px] text-slate-400 mt-1">${new Date(n.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-open-notif]').forEach(row => {
+          row.addEventListener('click', () => {
+            const n = state.notifications.find(x => x.id === row.dataset.openNotif);
+            if (n) {
+              n.read = true;
+              saveState();
+              renderNotificationDropdown();
+        const upcomingCount = state.reminders.filter(r => !r.triggered && !r.completed).length;
+        const navRemEl = document.getElementById('nav-rem-count');
+        if (navRemEl) navRemEl.textContent = upcomingCount;
+              document.getElementById('notif-dropdown').classList.add('hidden');
+              if (n.projectId || n.zone) jumpToProjectZone(n.projectId, n.zone);
+            }
+          });
+        });
+      }
+
+      function fireReminder(r) {
+        r.triggered = true;
+        const proj = state.projects.find(p => p.id === r.projectId);
+        const notif = {
+          id: uid('n'),
+          title: r.title,
+          body: proj ? `Jump to ${r.zone.toUpperCase()} in "${proj.title}"` : `Scheduled alert (${r.zone})`,
+          time: Date.now(),
+          read: false,
+          projectId: r.projectId || null,
+          zone: r.zone || 'hooks'
+        };
+        state.notifications.unshift(notif);
+        saveState();
+        playChime();
+        renderNotificationDropdown();
+        renderReminders();
+
+        showToast({
+          title: '⏰ ' + r.title,
+          body: notif.body,
+          accent: 'rose',
+          actionLabel: 'Open Station →',
+          onAction: () => jumpToProjectZone(notif.projectId, notif.zone),
+          duration: 10000
+        });
+
+        // Also fire native OS Notification if permitted
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('StudioOS Reminder', { body: r.title });
+          }
+        } catch (e) {}
+      }
+
+      // ---------- RENDER FONT VAULT ----------
+      function renderFontVault() {
+        const grid = document.getElementById('font-presets-grid');
+        grid.innerHTML = state.fontPresets.map(fp => {
+          const clean = s => (s || '').split(',')[0].replace(/['"]/g, '');
+          const surfaceClass = fp.canvasTheme === 'grid'
+            ? 'bg-white text-slate-900 graph-bg border-slate-200'
+            : fp.canvasTheme === 'warm'
+              ? 'bg-amber-50 text-stone-900 border-amber-200'
+              : 'bg-slate-900 text-white border-slate-800';
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+              <div class="p-5 border-b ${surfaceClass}">
+                <div class="text-[10px] font-mono uppercase tracking-wider opacity-60 mb-2">${escapeHtml(fp.name)}</div>
+                <div style="font-family: ${fp.headline}" class="text-2xl font-bold leading-tight mb-2">
+                  Make your <span style="background:${fp.highlightColor};color:#0F172A;" class="px-1.5 py-0.5 rounded">hooks pop</span>
+                </div>
+                <p style="font-family: ${fp.caption}" class="text-xs opacity-80">Readable captions paired with unmistakable headline character.</p>
+              </div>
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="text-xs font-mono font-semibold text-slate-700">${escapeHtml(clean(fp.headline))} + ${escapeHtml(clean(fp.caption))}</div>
+                  <p class="text-xs text-slate-500">${escapeHtml(fp.notes)}</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <button type="button" data-apply-fp="${fp.id}" class="flex-1 py-1.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                    Apply to Active Content
+                  </button>
+                  <button type="button" data-del-fp="${fp.id}" class="p-1.5 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete preset">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-apply-fp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fp = state.fontPresets.find(x => x.id === btn.dataset.applyFp);
+            const proj = getActiveProject();
+            if (!fp || !proj) return;
+            proj.fonts = {
+              headline: fp.headline,
+              caption: fp.caption,
+              highlightColor: fp.highlightColor,
+              canvasTheme: fp.canvasTheme,
+              notes: fp.notes
+            };
+            saveState();
+            jumpToProjectZone(proj.id, 'fonts');
+            showToast({ title: 'Font Preset Applied', body: `"${fp.name}" applied to "${proj.title}".`, accent: 'rose' });
+          });
+        });
+        grid.querySelectorAll('[data-del-fp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.fontPresets = state.fontPresets.filter(x => x.id !== btn.dataset.delFp);
+            saveState();
+            renderFontVault();
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      // ---------- GLOBAL QUICK-FINDER ----------
+      function openFinder() {
+        const modal = document.getElementById('finder-modal');
+        const input = document.getElementById('finder-input');
+        modal.classList.remove('hidden');
+        input.value = '';
+        renderFinderResults('');
+        setTimeout(() => input.focus(), 30);
+      }
+
+      function closeFinder() {
+        document.getElementById('finder-modal').classList.add('hidden');
+      }
+
+      function renderFinderResults(query) {
+        const q = query.trim().toLowerCase();
+        const proj = getActiveProject();
+        const items = [];
+
+        // Direct 4-Zone Shortcuts for Active Project
+        if (proj) {
+          const zones = [
+            { z: 'hooks', label: '01 · Write Hooks', desc: `Open Hook Lab in "${proj.title}"`, color: 'bg-amber-100 text-amber-800', kw: 'hooks hook opener 01' },
+            { z: 'strategy', label: '02 · Write Strategy', desc: `Open Strategy Deck in "${proj.title}"`, color: 'bg-indigo-100 text-indigo-800', kw: 'strategy angle cta audience 02' },
+            { z: 'script', label: '03 · Write Script', desc: `Open Script Studio in "${proj.title}"`, color: 'bg-emerald-100 text-emerald-800', kw: 'script spoken b-roll voiceover 03' },
+            { z: 'fonts', label: '04 · Pick Fonts', desc: `Open Fonts & Preview in "${proj.title}"`, color: 'bg-rose-100 text-rose-800', kw: 'fonts font typography caption 04' }
+          ];
+          zones.forEach(item => {
+            if (!q || item.kw.includes(q) || item.label.toLowerCase().includes(q)) {
+              items.push({
+                badge: 'ZONE',
+                badgeClass: item.color,
+                title: item.label,
+                sub: item.desc,
+                action: () => jumpToProjectZone(proj.id, item.z)
+              });
+            }
+          });
+        }
+
+        // Projects
+        state.projects.forEach(p => {
+          if (!q || `${p.title} ${p.platform} ${p.status}`.toLowerCase().includes(q)) {
+            items.push({
+              badge: p.platform,
+              badgeClass: 'bg-slate-100 text-slate-700',
+              title: p.title,
+              sub: `Content Blueprint · ${p.status}`,
+              action: () => jumpToProjectZone(p.id, state.activeZone)
+            });
+          }
+        });
+
+        // Learnings
+        state.learnings.forEach(l => {
+          if (!q || `${l.title} ${l.notes} ${l.category}`.toLowerCase().includes(q)) {
+            items.push({
+              badge: 'LEARNING',
+              badgeClass: 'bg-indigo-50 text-indigo-700',
+              title: l.title,
+              sub: `${l.category} · ${l.source || 'Vault'}`,
+              action: () => setView('learnings')
+            });
+          }
+        });
+
+        const box = document.getElementById('finder-results');
+        if (items.length === 0) {
+          box.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No matching zone, content, or learning.</div>`;
+          return;
+        }
+        box.innerHTML = items.slice(0, 12).map((it, idx) => `
+          <button type="button" data-finder-idx="${idx}" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(it.title)}</div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(it.sub)}</div>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md shrink-0 ${it.badgeClass}">${escapeHtml(it.badge)}</span>
+          </button>
+        `).join('');
+
+        box.querySelectorAll('[data-finder-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.finderIdx);
+            closeFinder();
+            items[idx].action();
+          });
+        });
+      }
+
+      // ---------- LEARNING MODAL ----------
+      function openLearningModal(editId = null) {
+        const modal = document.getElementById('learning-modal');
+        const editInput = document.getElementById('learning-edit-id');
+        if (editId) {
+          const l = state.learnings.find(x => x.id === editId);
+          if (!l) return;
+          document.getElementById('learning-modal-title').textContent = 'Edit Learning';
+          editInput.value = l.id;
+          document.getElementById('l-title').value = l.title;
+          document.getElementById('l-category').value = l.category;
+          document.getElementById('l-source').value = l.source || '';
+          document.getElementById('l-notes').value = l.notes;
+        } else {
+          document.getElementById('learning-modal-title').textContent = 'Add Learning';
+          editInput.value = '';
+          document.getElementById('learning-form').reset();
+        }
+        modal.classList.remove('hidden');
+      }
+
+      function closeLearningModal() {
+        document.getElementById('learning-modal').classList.add('hidden');
+      }
+
+      // ---------- MASTER RENDER ----------
+      function renderAll() {
+        if (state.activeView === 'studio') renderStudio();
+        if (state.activeView === 'learnings') renderLearnings();
+        if (state.activeView === 'reminders') renderReminders();
+        if (state.activeView === 'fonts') renderFontVault();
+        renderNotificationDropdown();
+
+        // Update sound icon
+        const icon = document.getElementById('sound-icon');
+        if (icon) {
+          icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+          lucide.createIcons();
+        }
+      }
+
+      // ---------- REMINDER TICKER ----------
+      function startTicker() {
+        if (tickIntervalId) clearInterval(tickIntervalId);
+        tickIntervalId = setInterval(() => {
+          const now = Date.now();
+          const clock = document.getElementById('live-clock');
+          if (clock) clock.textContent = new Date(now).toLocaleTimeString();
+
+          let firedAny = false;
+          state.reminders.forEach(r => {
+            if (!r.triggered && !r.completed && r.triggerAt <= now) {
+              fireReminder(r);
+              firedAny = true;
+            }
+          });
+          if (!firedAny && state.activeView === 'reminders') {
+            // Update relative countdowns smoothly every tick
+            renderReminders();
+          }
+        }, 1000);
+      }
+
+      function setDefaultReminderDateTime(offsetMins = 15) {
+        const d = new Date(Date.now() + offsetMins * 60 * 1000);
+        const pad = n => String(n).padStart(2, '0');
+        const str = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        document.getElementById('rem-datetime').value = str;
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      function bindEvents() {
+        // Primary nav
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+          btn.addEventListener('click', () => setView(btn.dataset.nav));
+        });
+
+        // Quick zone jumps in banner
+        document.querySelectorAll('.quick-zone-jump').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeZone = btn.dataset.quickZone;
+            saveState();
+            renderWorkbench();
+          });
+        });
+
+        document.getElementById('dismiss-banner-btn').addEventListener('click', () => {
+          state.bannerDismissed = true;
+          saveState();
+          document.getElementById('hssf-banner').classList.add('hidden');
+        });
+
+        // Sound toggle
+        document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          saveState();
+          renderAll();
+          if (state.soundEnabled) playChime();
+        });
+
+        // Notification dropdown
+        const notifDrop = document.getElementById('notif-dropdown');
+        document.getElementById('notif-bell-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          notifDrop.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!notifDrop.contains(e.target) && e.target.id !== 'notif-bell-btn') {
+            notifDrop.classList.add('hidden');
+          }
+        });
+        document.getElementById('notif-mark-all-btn').addEventListener('click', () => {
+          state.notifications.forEach(n => n.read = true);
+          saveState();
+          renderNotificationDropdown();
+        });
+        document.getElementById('notif-clear-btn').addEventListener('click', () => {
+          state.notifications = [];
+          saveState();
+          renderNotificationDropdown();
+        });
+        document.getElementById('goto-reminders-from-bell').addEventListener('click', () => {
+          notifDrop.classList.add('hidden');
+          setView('reminders');
+        });
+
+        // Test Alert in 5s (both bell dropdown & reminders view)
+        const scheduleTest5s = () => {
+          notifDrop.classList.add('hidden');
+          const proj = getActiveProject();
+          const rem = {
+            id: uid('r'),
+            title: 'Test Alert: Time to write your next winning hook!',
+            projectId: proj ? proj.id : '',
+            zone: 'hooks',
+            triggerAt: Date.now() + 5000,
+            triggered: false,
+            completed: false
+          };
+          state.reminders.push(rem);
+          saveState();
+          renderReminders();
+          showToast({ title: 'Test Alert Armed', body: 'Notification will ring in 5 seconds...', accent: 'amber', duration: 4000 });
+        };
+        document.getElementById('quick-test-notif-btn').addEventListener('click', scheduleTest5s);
+        document.getElementById('test-5s-btn').addEventListener('click', scheduleTest5s);
+
+        // Browser OS Notification Permission
+        document.getElementById('enable-browser-notif-btn').addEventListener('click', () => {
+          try {
+            if (!('Notification' in window)) {
+              showToast({ title: 'In-App Alerts Active', body: 'OS notifications are unavailable here, so in-app alerts + sound will handle everything.', accent: 'indigo' });
+              return;
+            }
+            Notification.requestPermission().then(perm => {
+              const lbl = document.getElementById('browser-notif-label');
+              if (perm === 'granted') {
+                lbl.textContent = 'OS Alerts Enabled';
+                showToast({ title: 'OS Notifications Enabled', body: 'You will get both in-app and browser alerts.', accent: 'emerald' });
+              } else {
+                showToast({ title: 'Using In-App Alerts', body: 'In-app toast + chime alerts will still notify you reliably.', accent: 'indigo' });
+              }
+            });
+          } catch (e) {
+            showToast({ title: 'In-App Alerts Active', body: 'Alerts will display right inside StudioOS with sound.', accent: 'indigo' });
+          }
+        });
+
+        // New Project
+        document.getElementById('new-project-btn').addEventListener('click', () => {
+          const newProj = {
+            id: uid('p'),
+            title: 'Untitled Content Piece',
+            platform: 'Instagram Reel',
+            status: 'Idea',
+            updatedAt: Date.now(),
+            hooks: [{ id: uid('h'), angle: 'Proof-First', text: '', winner: true }],
+            hookVisualCue: '',
+            strategy: { audience: '', pillar: '', angle: '', retention: '', cta: '', linkedLearningIds: [] },
+            script: { spoken: '', visuals: '' },
+            fonts: { headline: "'Syne', sans-serif", caption: "'Inter', sans-serif", highlightColor: '#FACC15', canvasTheme: 'dark', notes: '' }
+          };
+          state.projects.unshift(newProj);
+          state.activeProjectId = newProj.id;
+          state.activeZone = 'hooks';
+          saveState();
+          renderStudio();
+          document.getElementById('active-title').focus();
+          document.getElementById('active-title').select();
+        });
+
+        // Project search & status filters
+        document.getElementById('project-search').addEventListener('input', renderStudio);
+        document.querySelectorAll('.status-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.statusFilter = btn.dataset.statusFilter;
+            renderStudio();
+          });
+        });
+
+        // Active project header bindings
+        document.getElementById('active-title').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p) { p.title = e.target.value; p.updatedAt = Date.now(); saveState(true); renderStudio(); }
+        });
+        document.getElementById('active-platform').addEventListener('change', (e) => {
+          const p = getActiveProject();
+          if (p) { p.platform = e.target.value; saveState(true); renderStudio(); }
+        });
+        document.getElementById('active-status').addEventListener('change', (e) => {
+          const p = getActiveProject();
+          if (p) { p.status = e.target.value; saveState(true); renderStudio(); }
+        });
+
+        // Delete project
+        document.getElementById('delete-project-btn').addEventListener('click', () => {
+          const p = getActiveProject();
+          if (!p) return;
+          if (state.projects.length <= 1) {
+            showToast({ title: 'Keep at least 1 project', body: 'Create another content piece before deleting this one.', accent: 'amber' });
+            return;
+          }
+          state.projects = state.projects.filter(x => x.id !== p.id);
+          state.activeProjectId = state.projects[0].id;
+          saveState();
+          renderStudio();
+          showToast({ title: 'Content deleted', body: `"${p.title}" was removed.`, accent: 'rose' });
+        });
+
+        // Set alert for active project
+        document.getElementById('remind-active-btn').addEventListener('click', () => {
+          const p = getActiveProject();
+          setView('reminders');
+          if (p) {
+            document.getElementById('rem-link-project').value = p.id;
+            document.getElementById('rem-zone').value = state.activeZone;
+            document.getElementById('rem-title').value = `Work on ${state.activeZone.toUpperCase()} for "${p.title}"`;
+            document.getElementById('rem-title').focus();
+          }
+        });
+
+        // Copy full HSSF blueprint
+        document.getElementById('copy-blueprint-btn').addEventListener('click', () => {
+          const p = getActiveProject();
+          if (!p) return;
+          const winner = p.hooks.find(h => h.winner) || p.hooks[0];
+          const txt = [
+            `CONTENT: ${p.title} (${p.platform} · ${p.status})`,
+            `\n[01 HOOKS]\nWinning Hook: ${winner ? winner.text : '(none)'}\nVisual Opener: ${p.hookVisualCue || '(none)'}`,
+            `\n[02 STRATEGY]\nAudience: ${p.strategy.audience}\nPillar: ${p.strategy.pillar}\nAngle: ${p.strategy.angle}\nRetention: ${p.strategy.retention}\nCTA: ${p.strategy.cta}`,
+            `\n[03 SCRIPT]\n${p.script.spoken}\n\nVisuals/B-Roll:\n${p.script.visuals}`,
+            `\n[04 FONTS]\nHeadline: ${p.fonts.headline}\nCaption: ${p.fonts.caption}\nHighlight: ${p.fonts.highlightColor}\nNotes: ${p.fonts.notes}`
+          ].join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).catch(() => fallbackCopy(txt));
+          } else {
+            fallbackCopy(txt);
+          }
+          showToast({ title: 'Blueprint Copied', body: 'All 4 HSSF zones copied to clipboard.', accent: 'emerald' });
+        });
+
+        function fallbackCopy(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+        }
+
+        // Zone tabs
+        document.querySelectorAll('.zone-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            state.activeZone = tab.dataset.zone;
+            saveState();
+            renderWorkbench();
+          });
+        });
+
+        // Zone 01: Add Hook & Visual Cue
+        document.getElementById('add-hook-btn').addEventListener('click', () => {
+          const p = getActiveProject();
+          if (!p) return;
+          p.hooks.push({ id: uid('h'), angle: 'Curiosity', text: '', winner: p.hooks.length === 0 });
+          saveState(true);
+          renderHooksZone(p);
+          lucide.createIcons();
+        });
+        document.getElementById('hook-visual-cue').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p) { p.hookVisualCue = e.target.value; saveState(true); }
+        });
+
+        // Zone 02: Strategy fields
+        const stratMap = {
+          'strat-audience': 'audience',
+          'strat-pillar': 'pillar',
+          'strat-angle': 'angle',
+          'strat-retention': 'retention',
+          'strat-cta': 'cta'
+        };
+        Object.entries(stratMap).forEach(([id, key]) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            const p = getActiveProject();
+            if (p) { p.strategy[key] = e.target.value; saveState(true); }
+          });
+        });
+        document.getElementById('link-learning-select').addEventListener('change', (e) => {
+          const lid = e.target.value;
+          const p = getActiveProject();
+          if (p && lid) {
+            if (!p.strategy.linkedLearningIds) p.strategy.linkedLearningIds = [];
+            if (!p.strategy.linkedLearningIds.includes(lid)) {
+              p.strategy.linkedLearningIds.push(lid);
+              saveState(true);
+              renderStrategyZone(p);
+              lucide.createIcons();
+            }
+          }
+        });
+
+        // Zone 03: Script fields & Pull Hook
+        document.getElementById('script-spoken').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p) {
+            p.script.spoken = e.target.value;
+            updateScriptStats(e.target.value);
+            saveState(true);
+          }
+        });
+        document.getElementById('script-visuals').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p) { p.script.visuals = e.target.value; saveState(true); }
+        });
+        document.getElementById('pull-winning-hook-btn').addEventListener('click', () => {
+          const p = getActiveProject();
+          if (!p) return;
+          const winner = p.hooks.find(h => h.winner) || p.hooks[0];
+          if (!winner || !winner.text.trim()) {
+            showToast({ title: 'No hook written yet', body: 'Write a hook in Zone 01 first.', accent: 'amber' });
+            return;
+          }
+          p.script.spoken = winner.text.trim() + (p.script.spoken ? '\n\n' + p.script.spoken : '');
+          saveState(true);
+          renderScriptZone(p);
+          showToast({ title: 'Winning Hook Inserted', body: 'Added to the top of your spoken script.', accent: 'emerald' });
+        });
+
+        // Zone 04: Fonts fields
+        document.getElementById('font-headline').addEventListener('change', (e) => {
+          const p = getActiveProject();
+          if (p) { p.fonts.headline = e.target.value; saveState(true); updateFontPreview(p); }
+        });
+        document.getElementById('font-caption').addEventListener('change', (e) => {
+          const p = getActiveProject();
+          if (p) { p.fonts.caption = e.target.value; saveState(true); updateFontPreview(p); }
+        });
+        document.getElementById('font-highlight-color').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p) {
+            p.fonts.highlightColor = e.target.value;
+            document.getElementById('font-highlight-hex').value = e.target.value.toUpperCase();
+            saveState(true);
+            updateFontPreview(p);
+          }
+        });
+        document.getElementById('font-highlight-hex').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p && /^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+            p.fonts.highlightColor = e.target.value;
+            document.getElementById('font-highlight-color').value = e.target.value;
+            saveState(true);
+            updateFontPreview(p);
+          }
+        });
+        document.getElementById('font-canvas-theme').addEventListener('change', (e) => {
+          const p = getActiveProject();
+          if (p) { p.fonts.canvasTheme = e.target.value; saveState(true); updateFontPreview(p); }
+        });
+        document.getElementById('font-notes').addEventListener('input', (e) => {
+          const p = getActiveProject();
+          if (p) { p.fonts.notes = e.target.value; saveState(true); }
+        });
+        document.getElementById('apply-font-preset-select').addEventListener('change', (e) => {
+          const fp = state.fontPresets.find(x => x.id === e.target.value);
+          const p = getActiveProject();
+          if (fp && p) {
+            p.fonts = {
+              headline: fp.headline,
+              caption: fp.caption,
+              highlightColor: fp.highlightColor,
+              canvasTheme: fp.canvasTheme,
+              notes: fp.notes
+            };
+            saveState(true);
+            renderFontsZone(p);
+            showToast({ title: 'Preset Loaded', body: `Applied "${fp.name}".`, accent: 'rose' });
+          }
+          e.target.value = '';
+        });
+        document.getElementById('save-as-preset-btn').addEventListener('click', () => {
+          const p = getActiveProject();
+          if (!p) return;
+          const clean = s => (s || '').split(',')[0].replace(/['"]/g, '');
+          const name = `${clean(p.fonts.headline)} × ${clean(p.fonts.caption)}`;
+          state.fontPresets.unshift({
+            id: uid('fp'),
+            name,
+            headline: p.fonts.headline,
+            caption: p.fonts.caption,
+            highlightColor: p.fonts.highlightColor,
+            canvasTheme: p.fonts.canvasTheme,
+            notes: p.fonts.notes || 'Saved from Content Studio.'
+          });
+          saveState();
+          renderFontsZone(p);
+          showToast({ title: 'Saved to Font Vault', body: `Added "${name}" to your reusable presets.`, accent: 'rose' });
+        });
+
+        // Learnings events
+        document.getElementById('new-learning-btn').addEventListener('click', () => openLearningModal(null));
+        document.getElementById('close-learning-modal').addEventListener('click', closeLearningModal);
+        document.getElementById('cancel-learning-modal').addEventListener('click', closeLearningModal);
+        document.getElementById('learning-search').addEventListener('input', renderLearnings);
+        document.querySelectorAll('.lcat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.learningCategory = btn.dataset.lcat;
+            renderLearnings();
+          });
+        });
+        document.getElementById('learning-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('learning-edit-id').value;
+          const payload = {
+            title: document.getElementById('l-title').value.trim(),
+            category: document.getElementById('l-category').value,
+            source: document.getElementById('l-source').value.trim(),
+            notes: document.getElementById('l-notes').value.trim()
+          };
+          if (editId) {
+            const existing = state.learnings.find(x => x.id === editId);
+            if (existing) Object.assign(existing, payload);
+          } else {
+            state.learnings.unshift(Object.assign({ id: uid('l'), pinned: false, createdAt: Date.now() }, payload));
+          }
+          saveState();
+          closeLearningModal();
+          renderLearnings();
+          showToast({ title: 'Learning Saved', body: payload.title, accent: 'emerald' });
+        });
+
+        // Reminders form & quick chips
+        document.querySelectorAll('.quick-time-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const mins = parseFloat(chip.dataset.quickMins);
+            if (mins < 1) {
+              // Exact seconds shortcut: schedule immediately if title exists, else set datetime +1m
+              const titleEl = document.getElementById('rem-title');
+              const title = titleEl.value.trim() || 'Quick StudioOS Reminder';
+              const rem = {
+                id: uid('r'),
+                title,
+                projectId: document.getElementById('rem-link-project').value,
+                zone: document.getElementById('rem-zone').value,
+                triggerAt: Date.now() + Math.round(mins * 60 * 1000),
+                triggered: false,
+                completed: false
+              };
+              state.reminders.push(rem);
+              saveState();
+              renderReminders();
+              titleEl.value = '';
+              showToast({ title: 'Scheduled in 10 seconds', body: title, accent: 'indigo' });
+              return;
+            }
+            setDefaultReminderDateTime(mins);
+          });
+        });
+
+        document.getElementById('reminder-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('rem-title').value.trim();
+          const dtVal = document.getElementById('rem-datetime').value;
+          const ts = new Date(dtVal).getTime();
+          if (!title || isNaN(ts)) return;
+          state.reminders.push({
+            id: uid('r'),
+            title,
+            projectId: document.getElementById('rem-link-project').value,
+            zone: document.getElementById('rem-zone').value,
+            triggerAt: ts,
+            triggered: false,
+            completed: false
+          });
+          saveState();
+          document.getElementById('rem-title').value = '';
+          setDefaultReminderDateTime(15);
+          renderReminders();
+          showToast({ title: 'Notification Scheduled', body: `${title} (${formatRelativeTime(ts)})`, accent: 'emerald' });
+        });
+
+        // Quick-Finder Modal
+        document.getElementById('open-finder-btn').addEventListener('click', openFinder);
+        document.getElementById('close-finder-btn').addEventListener('click', closeFinder);
+        document.getElementById('finder-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'finder-modal') closeFinder();
+        });
+        document.getElementById('finder-input').addEventListener('input', (e) => renderFinderResults(e.target.value));
+
+        document.addEventListener('keydown', (e) => {
+          const tag = (e.target.tagName || '').toLowerCase();
+          if (e.key === 'Escape') {
+            closeFinder();
+            closeLearningModal();
+            document.getElementById('backup-modal').classList.add('hidden');
+            notifDrop.classList.add('hidden');
+          } else if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+            e.preventDefault();
+            openFinder();
+          }
+        });
+
+        // Backup Modal
+        const backupModal = document.getElementById('backup-modal');
+        document.getElementById('backup-modal-btn').addEventListener('click', () => backupModal.classList.remove('hidden'));
+        document.getElementById('close-backup-modal').addEventListener('click', () => backupModal.classList.add('hidden'));
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'studioos-backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast({ title: 'Backup Downloaded', body: 'studioos-backup.json saved.', accent: 'emerald' });
+        });
+        document.getElementById('import-json-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (parsed && Array.isArray(parsed.projects)) {
+                state = Object.assign(getDefaultState(), parsed);
+                saveState();
+                backupModal.classList.add('hidden');
+                renderAll();
+                showToast({ title: 'Backup Restored', body: 'Your workspace has been imported.', accent: 'emerald' });
+              }
+            } catch (err) {
+              showToast({ title: 'Invalid Backup File', body: 'Please select a valid StudioOS JSON file.', accent: 'rose' });
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      // ---------- INIT ----------
+      bindEvents();
+      setDefaultReminderDateTime(15);
+      setView(state.activeView || 'studio');
+      startTicker();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
